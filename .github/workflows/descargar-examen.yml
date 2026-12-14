@@ -6,7 +6,7 @@ on:
         description: URL del examen o de una página de sus preguntas
         required: true
         type: string
-        default: https://www.exambase.com/exams/google/professional-data-engineer
+        default: https://www.exambase.com/exams/microsoft/sc-100
 permissions:
   contents: write
 concurrency:
