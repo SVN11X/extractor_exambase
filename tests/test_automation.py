@@ -147,6 +147,24 @@ class AutomationTests(unittest.TestCase):
         self.assertTrue(result['errors'])
         self.assertEqual(sorted(json.loads(path.read_text())['exams'],key=lambda e:e['id']), sorted(data['exams'],key=lambda e:e['id']))
 
+    def test_catalog_reads_every_page_of_the_index(self):
+        path=self.root/'catalogos/catalogo.json'
+        def page(name,link):return (f'<head>{link}</head><main>2 exams<a href="/exams/cisco/{name}">{name} 7 questions</a></main>'.encode(),'text/html','utf-8')
+        first='https://www.exambase.com/exams/cisco'
+        pages={first:page('uno',f'<link rel="next" href="{first}?page=2">'),first+'?page=2':page('dos',f'<link rel="prev" href="{first}">')}
+        asked=[]
+        source=SimpleNamespace(get=lambda url:(asked.append(url),pages[url])[1])
+        self.assertEqual(update(path,'cisco',5,source)['errors'],[])
+        self.assertEqual(asked,list(pages))
+        self.assertEqual({e['id'] for e in json.loads(path.read_text())['exams'] if 'cisco' in e['vendor_slugs']},{'cisco/uno','cisco/dos'})
+
+    def test_catalog_does_not_follow_a_link_to_another_place_or_in_circles(self):
+        path=self.root/'catalogos/catalogo.json';asked=[]
+        for link in ('https://example.com/exams/cisco?page=2','/exams/vmware?page=2','/exams/cisco'):
+            source=SimpleNamespace(get=lambda url:(asked.append(url),(f'<main>1 exams<a href="/exams/cisco/uno">Uno 7 questions</a><a rel="next" href="{link}">Next</a></main>'.encode(),'text/html','utf-8'))[1])
+            asked.clear();update(path,'cisco',5,source)
+            self.assertEqual(len(asked),1,link)
+
     def test_alias_catalogs_keep_both_memberships_without_duplicate_exams(self):
         path=self.root/'catalogos/catalogo.json'
         data=json.loads(path.read_text());data['vendors'].append({'slug':'google','vendor':'Google'});path.write_text(json.dumps(data))

@@ -12,6 +12,10 @@ from descargar import exam_from_url
 from access_diagnostics import classify_access, observe_document, transport_exception
 
 
+# Cada página trae 50 exámenes y el proveedor más grande anuncia 135. El límite solo evita una vuelta sin fin.
+MAX_INDEX_PAGES = 20
+
+
 class CatalogSource:
     """Lee índices públicos con el mismo navegador Scrapling del recopilador."""
     def __init__(self, delay=10):
@@ -84,6 +88,34 @@ def advertised_count(source):
     return int(match[1].replace(',', '')) if match else None
 
 
+def next_page(source, url):
+    """Dirección de la página siguiente del mismo índice, o None en la última."""
+    from bs4 import BeautifulSoup
+    link = BeautifulSoup(source, 'html.parser').select_one('link[rel~=next][href], a[rel~=next][href]')
+    if link is None:
+        return None
+    target = urljoin(url, link['href'])
+    same = urlsplit(target)[:3] == urlsplit(url)[:3]
+    return target if same else None
+
+
+def read_index(source, vendor):
+    """Lee todas las páginas del índice. Devuelve los exámenes y el total que anuncia la primera."""
+    url = 'https://www.exambase.com/exams/' + vendor['slug']
+    count, found, visited = None, {}, set()
+    while url and url not in visited:
+        body, _, encoding = source.get(url)
+        text = body.decode(encoding, 'replace')
+        if not visited:
+            count = advertised_count(text)
+            if count == 0:
+                return [], 0
+        visited.add(url)
+        found.update((exam['id'], exam) for exam in parse_vendor(text, vendor))
+        url = next_page(text, url) if len(visited) < MAX_INDEX_PAGES else None
+    return list(found.values()), count
+
+
 def update(path, slug, delay, downloader=None):
     if downloader is None:
         with CatalogSource(delay) as source:
@@ -97,10 +129,7 @@ def update(path, slug, delay, downloader=None):
     errors, updated = [], []
     for vendor in selected:
         try:
-            body, _, encoding = source.get('https://www.exambase.com/exams/' + vendor['slug'])
-            text = body.decode(encoding, 'replace')
-            current_count = advertised_count(text)
-            found = [] if current_count == 0 else parse_vendor(text, vendor)
+            found, current_count = read_index(source, vendor)
             expected = current_count if current_count is not None else vendor.get('liveCount')
             if type(expected) is int and expected > len(found):
                 raise core.ExtractionError(f'Índice parcial: se encontraron {len(found)} de {expected} exámenes anunciados; se conserva el catálogo previo.')
