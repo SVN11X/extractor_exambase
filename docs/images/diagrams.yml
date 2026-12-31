@@ -1,0 +1,25 @@
+# The content of each image. The style and the icons live in SVN11X/standards. Never edit an SVG by hand.
+# From a clone of standards: python scripts/diagrams.py build --folder ../extractor_exambase/docs/images
+
+diagrams:
+  study-bank:
+    format: steps
+    title: {es: "¿Cómo se arma un banco?", en: "How is a bank built?"}
+    alt:
+      es: "Pegas la dirección de un examen, una tarea de GitHub recopila las preguntas y descargas un archivo ZIP para estudiar."
+      en: "You paste the address of an exam, a GitHub task collects the questions and you download a ZIP file to study."
+    cards:
+      - {role: person, icon: web, es: ["Pegas", "la dirección"], en: ["You paste", "the address"]}
+      - {brand: github, es: ["GitHub", "recopila solo"], en: ["GitHub", "collects alone"]}
+      - {role: ok, icon: download, es: ["Descargas", "un archivo ZIP"], en: ["You download", "a ZIP file"]}
+
+  inside-zip:
+    format: compare
+    title: {es: "¿Qué trae el ZIP?", en: "What is inside the ZIP?"}
+    alt:
+      es: "Tres cosas: una página para leer las preguntas, una carpeta para una IA y un informe de lo que falta."
+      en: "Three things: a page to read the questions, a folder for an AI and a report of what is missing."
+    cards:
+      - {role: work, icon: study, es: ["Para leer", "preguntas.html"], en: ["To read", "preguntas.html"]}
+      - {role: neutral, icon: ai, es: ["Para una IA", "para_ia"], en: ["For an AI", "para_ia"]}
+      - {role: check, icon: check, es: ["Qué falta", "un informe"], en: ["What is missing", "a report"]}

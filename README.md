@@ -1,46 +1,69 @@
-# ExamBase · bancos de estudio 6.0.1
+[Read this page in English](README.en.md)
 
-Recopilación mediante **Scrapling** y GitHub Actions. Cada examen tiene una carpeta vigente en `bancos/<proveedor>/<examen>/`. Se conservan preguntas, respuestas explícitas, imágenes, casos, escenarios y sus referencias, con validación de cobertura y hashes. La ejecución informa los pendientes reales.
+# ExamBase
 
-En GitHub abre **Actions** y elige una tarea:
+Una herramienta que guarda preguntas de exámenes de práctica en archivos para estudiarlas en tu equipo.
 
-| Tarea | Campo que debes rellenar | Comportamiento |
+![Tres pasos: pegas la dirección de un examen, una tarea de GitHub recopila las preguntas y descargas un archivo ZIP para estudiar.](docs/images/study-bank.es.svg)
+
+## La idea en un minuto
+
+Preparas un examen de certificación. Las preguntas de práctica están repartidas en muchas páginas de un sitio web, ExamBase, y quieres estudiarlas sin conexión.
+
+Con esta herramienta:
+
+1. **🔗 Pega.** Entregas la dirección del examen.
+2. **⚙️ Espera.** GitHub recorre las páginas y junta preguntas, respuestas e imágenes.
+3. **⬇️ Descarga.** Recibes un archivo ZIP, un paquete con todo adentro.
+4. **📖 Estudia.** Abres una página en tu navegador, sin internet.
+
+**Antes de usar:** las preguntas pertenecen a sus autores. Guarda y comparte solo lo que tengas permiso de copiar. En un repositorio público, cualquiera puede ver los bancos.
+
+## Palabras que vas a encontrar
+
+| Palabra | Qué significa |
+| --- | --- |
+| Banco | Las preguntas guardadas de un examen. |
+| Actions | La parte de GitHub que ejecuta tareas por sí sola. |
+| Slug | El nombre corto de un proveedor en una dirección, como `google-cloud`. |
+| Parcial | Un banco al que todavía le falta algo. |
+
+## Inicio rápido
+
+Para leer un banco que ya está guardado no hay que instalar nada:
+
+1. Abre la carpeta [bancos](bancos), elige un proveedor y un examen.
+2. Descarga `resultado.zip` y descomprímelo.
+3. Abre `preguntas.html` con tu navegador. Verás las preguntas y puedes buscar con Ctrl+F.
+
+Para crear o actualizar un banco, abre **Actions** en GitHub y elige una tarea. Necesitas permiso para ejecutar tareas en el repositorio o en tu propia copia. Los pasos están en la [guía de Actions](GITHUB_ACTIONS.md).
+
+| Tarea | Campo que debes rellenar | Qué hace |
 | --- | --- | --- |
-| Actualizar un examen | URL del examen | Inicia una actualización nueva si el banco está completo; recupera el avance si existe un parcial. |
-| Extraer exámenes por proveedor | Slug, por ejemplo `google-cloud` | Descubre su catálogo y procesa un lote de exámenes nuevos, incompletos o pendientes de renovación. |
-| Actualizar catálogo de proveedores | Slug o `all` | Actualiza los enlaces de un proveedor; `all` atiende el siguiente del turno. |
+| Actualizar un examen | URL del examen | Crea o renueva un banco, o sigue uno parcial. |
+| Extraer exámenes por proveedor | Slug, por ejemplo `google-cloud` | Procesa un grupo de exámenes pendientes de ese proveedor. |
+| Actualizar catálogo de proveedores | Slug o `all` | Renueva la lista de enlaces de exámenes. |
 
-Descarga **exambase-resultado** en los artefactos de la ejecución o el `resultado.zip` del examen en [bancos](bancos). Abre `preguntas.html` para estudiar y `para_ia/LEEME_IA.md` para entregar el material a una IA. El lector es estático, sin JavaScript; usa Ctrl+F para buscar. Las capturas HTML de origen se conservan dentro de JSON como datos.
+## Un paso más: qué pasa por dentro
 
-## Ejecución automática
+![El ZIP trae una página para leer las preguntas, una carpeta para una IA y un informe de lo que falta.](docs/images/inside-zip.es.svg)
 
-La tarea por proveedor se programa diariamente a las **03:17, America/Santiago**. Recorre los proveedores por turnos, con hasta **10 exámenes y 240 minutos por lote**, y hasta **60 minutos de recopilación por examen**. Un lote pendiente continúa en otra ejecución. Las copias completas se renuevan cada 30 días; los parciales esperan al menos un día. Un rechazo de acceso detiene el lote y aplaza ese proveedor siete días. La actualización individual manual permite revisarlo antes.
+El ZIP trae `preguntas.html` para leer, la carpeta `para_ia` para una IA y un informe de lo que falta.
 
-El catálogo se revisa al atender un proveedor si lleva siete días sin actualizarse. Hay además una tarea semanal los lunes a las **02:17** para el siguiente índice. `automatizacion/config.json` permite cambiar proveedores y límites sin añadir campos a los formularios. `proveedores: ["all"]` recorre todos; `["google-cloud"]` limita el trabajo a ese proveedor; `["google-cloud", "all"]` lo coloca primero.
+Una tarea corre sola cada día y atiende a los proveedores por turnos. Si el sitio niega el acceso, guarda lo que tenía y deja ese proveedor en pausa siete días. No se garantiza que el sitio permita la recopilación automática. Las respuestas vienen de la fuente y conviene revisarlas.
 
-La programación empieza cuando estos archivos están en la rama predeterminada con Actions habilitado. GitHub puede retrasar ejecuciones programadas y desactivarlas por inactividad del repositorio. Cada trabajo necesita permisos de escritura de contenido para guardar bancos y avance. Consulta [GITHUB_ACTIONS.md](GITHUB_ACTIONS.md).
+## Para profundizar
 
-## Banco vigente y recuperación
+| Si quieres | Lee |
+| --- | --- |
+| Saber el horario, los límites y la validación | [Referencia](docs/reference.md) |
+| Activar y usar las tareas | [Guía de Actions](GITHUB_ACTIONS.md) |
+| Entender cómo se guardan los bancos | [Bancos](bancos/LEEME.md) |
 
-- `resultado.zip`: última copia completa disponible o mejor parcial cuando aún no existe una completa.
-- `estado_ejecucion.json`, `informe_validacion.json`, `manifest_guardado.json`: estado, validación, origen y SHA-256 del ZIP vigente.
-- `progreso.zip` y `progreso_estado.json`: un único avance de la actualización en curso cuando existe una copia anterior más completa. Al completarse, reemplaza el resultado y se retira ese avance.
-- `bancos/index.json`: índice de exámenes, esquema 2.0. El ID de Actions es metadato, no parte de la ruta.
+## Contribuir
 
-La migración consolida las carpetas antiguas por ejecución y conserva la mejor copia de cada examen. El historial anterior queda en Git. Los bancos existentes se reempaquetaron sin cambiar preguntas, respuestas, objetos ni hashes de imágenes. Un proveedor puede tener un alias de catálogo (`google-cloud`) y rutas de examen `google/...`; se conserva la identidad real de la URL para evitar duplicados.
+Propón un cambio con una solicitud en GitHub. Las pruebas están explicadas en la [referencia](docs/reference.md).
 
-## Validación y límites
+## Licencia
 
-La numeración global se vincula con el orden interno por tema usando el contenido visible; se conserva ese orden de origen en los datos para IA. Al reanudar, se intentan recuperar primero los metadatos desde las capturas guardadas. Si el respaldo queda completo, se regenera sin consultar el sitio. Si cambian los totales durante una reanudación, se conserva el respaldo y se realiza un único reinicio desde cero para evitar mezclar generaciones. Se comprueban identidad del examen, paginación, numeración continua, respuestas explícitas, referencias a objetos y archivos, descarga de imágenes y conservación de bytes. Una captura con preguntas completas pero metadatos pendientes se presenta como parcial. Una explicación vacía y una imagen descargada pendiente de revisión se informan por separado. OCR y respuestas de la fuente requieren revisión académica.
-
-Scrapling es el único motor de acceso. Su navegador usa Patchright y el análisis HTML usa Beautiful Soup; son dependencias de la misma extracción. Se retiraron los motores alternativos, la extensión y GitHub Pages. Un desafío que requiera intervención puede impedir una ejecución desatendida; se guarda el parcial y el diagnóstico. No se garantiza que todos los proveedores permitan automatización.
-
-Los ZIP de estudio ya no distribuyen `lector.js` ni capturas HTML ejecutables. Esto reduce código innecesario en la descarga; **no certifica un veredicto de antivirus**. Si Defender sigue alertando, conserva la cuarentena y solicita un análisis de los archivos específicos a [Microsoft Security Intelligence](https://www.microsoft.com/en-us/wdsi/filesubmission/). El nombre exacto de la detección y la versión de las definiciones ayudan a investigar.
-
-Los bancos son visibles si el repositorio es público. Mantén únicamente contenido cuya descarga y redistribución tengas autorizadas. El Git guarda versiones históricas de los ZIP aunque el árbol actual tenga una sola ruta por examen.
-
-## Desarrollo
-
-Python 3.12. Instala `requirements_actions.txt`, `requirements_scrapling.txt` y `requirements_dev.txt`. Las pruebas no descargan exámenes: `python -m unittest discover -s tests -p 'test_*.py'` y `node --test tests/test_capture_script.mjs`. `extractor.py --input` conserva el conversor de muestras locales; la recopilación de red se ejecuta desde Actions.
-
-Consulta [CORRECCIONES_6_0_1.md](CORRECCIONES_6_0_1.md) para el diagnóstico de los logs y los dos bancos reparados sin solicitudes nuevas.
+Todavía no se eligió una licencia, así que los derechos sobre el código siguen siendo de su autor. Las preguntas pertenecen a sus propios dueños.
